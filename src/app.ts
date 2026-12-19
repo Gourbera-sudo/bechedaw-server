@@ -29,6 +29,12 @@ import {
   adminReviewsRouter,
   reviewsRouter,
 } from "./modules/reviews/routes.js";
+import {
+  adminSellersRouter,
+  adminUsersRouter,
+} from "./modules/admin/routes.js";
+import { statsRouter } from "./modules/analytics/routes.js";
+import { aiRouter } from "./modules/ai/routes.js";
 import { usersRouter } from "./modules/users/routes.js";
 
 export function createApp() {
@@ -65,6 +71,8 @@ export function createApp() {
   app.use("/api/orders", ordersRouter);
   app.use("/api/payments", paymentsRouter);
   app.use("/api/reviews", reviewsRouter);
+  app.use("/api/stats", statsRouter);
+  app.use("/api/ai", aiRouter);
   app.use("/api/seller/orders", sellerOrdersRouter);
   app.use("/api/seller-applications", sellerApplicationsRouter);
   app.use("/api/admin/categories", adminCategoriesRouter);
@@ -72,6 +80,8 @@ export function createApp() {
   app.use("/api/admin/orders", adminOrdersRouter);
   app.use("/api/admin/transactions", adminTransactionsRouter);
   app.use("/api/admin/reviews", adminReviewsRouter);
+  app.use("/api/admin/users", adminUsersRouter);
+  app.use("/api/admin/sellers", adminSellersRouter);
   app.use("/api/admin/seller-applications", adminSellerApplicationsRouter);
 
   app.use(notFoundHandler);
