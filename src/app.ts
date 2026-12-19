@@ -3,6 +3,14 @@ import cors from "cors";
 import { env } from "./config/env.js";
 import { errorHandler, notFoundHandler } from "./middleware/error.js";
 import { notificationsRouter } from "./modules/notifications/routes.js";
+import {
+  adminCategoriesRouter,
+  categoriesRouter,
+} from "./modules/categories/routes.js";
+import {
+  adminSellerApplicationsRouter,
+  sellerApplicationsRouter,
+} from "./modules/sellerApplications/routes.js";
 import { usersRouter } from "./modules/users/routes.js";
 
 export function createApp() {
@@ -32,6 +40,10 @@ export function createApp() {
 
   app.use("/api/notifications", notificationsRouter);
   app.use("/api/users", usersRouter);
+  app.use("/api/categories", categoriesRouter);
+  app.use("/api/seller-applications", sellerApplicationsRouter);
+  app.use("/api/admin/categories", adminCategoriesRouter);
+  app.use("/api/admin/seller-applications", adminSellerApplicationsRouter);
 
   app.use(notFoundHandler);
   app.use(errorHandler);
