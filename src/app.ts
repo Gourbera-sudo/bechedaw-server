@@ -16,10 +16,24 @@ import {
   listingsRouter,
   sellerListingsRouter,
 } from "./modules/listings/routes.js";
+import {
+  adminOrdersRouter,
+  ordersRouter,
+  sellerOrdersRouter,
+} from "./modules/orders/routes.js";
+import {
+  adminTransactionsRouter,
+  paymentsRouter,
+} from "./modules/payments/routes.js";
+import {
+  adminReviewsRouter,
+  reviewsRouter,
+} from "./modules/reviews/routes.js";
 import { usersRouter } from "./modules/users/routes.js";
 
 export function createApp() {
   const app = express();
+  app.set("trust proxy", 1);
 
   app.use(
     cors({
@@ -48,9 +62,16 @@ export function createApp() {
   app.use("/api/categories", categoriesRouter);
   app.use("/api/listings", listingsRouter);
   app.use("/api/seller/listings", sellerListingsRouter);
+  app.use("/api/orders", ordersRouter);
+  app.use("/api/payments", paymentsRouter);
+  app.use("/api/reviews", reviewsRouter);
+  app.use("/api/seller/orders", sellerOrdersRouter);
   app.use("/api/seller-applications", sellerApplicationsRouter);
   app.use("/api/admin/categories", adminCategoriesRouter);
   app.use("/api/admin/listings", adminListingsRouter);
+  app.use("/api/admin/orders", adminOrdersRouter);
+  app.use("/api/admin/transactions", adminTransactionsRouter);
+  app.use("/api/admin/reviews", adminReviewsRouter);
   app.use("/api/admin/seller-applications", adminSellerApplicationsRouter);
 
   app.use(notFoundHandler);
