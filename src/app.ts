@@ -2,6 +2,8 @@ import express from "express";
 import cors from "cors";
 import { env } from "./config/env.js";
 import { errorHandler, notFoundHandler } from "./middleware/error.js";
+import { notificationsRouter } from "./modules/notifications/routes.js";
+import { usersRouter } from "./modules/users/routes.js";
 
 export function createApp() {
   const app = express();
@@ -27,6 +29,9 @@ export function createApp() {
       aiProvider: env.geminiApiKey ? "gemini" : "local",
     });
   });
+
+  app.use("/api/notifications", notificationsRouter);
+  app.use("/api/users", usersRouter);
 
   app.use(notFoundHandler);
   app.use(errorHandler);
