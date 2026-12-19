@@ -149,7 +149,7 @@ export async function connectDb(): Promise<void> {
 
 export async function ensureIndexes(): Promise<void> {
   await Promise.all([
-    collections.users().createIndex({ email: 1 }, { unique: true }),
+    // The users collection indexes are managed by BetterAuth (users_email_uidx).
     collections.categories().createIndex({ name: 1 }, { unique: true }),
     collections.listings().createIndex({ status: 1, categoryId: 1, price: 1 }),
     collections.listings().createIndex({ sellerId: 1 }),

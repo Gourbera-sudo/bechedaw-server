@@ -1,0 +1,716 @@
+import { ObjectId } from "mongodb";
+import "dotenv/config";
+import {
+  collections,
+  connectDb,
+  mongoClient,
+  type ListingCondition,
+  type ListingDoc,
+} from "../db/mongo.js";
+
+const IMG = (id: string) =>
+  `https://images.unsplash.com/${id}?auto=format&fit=crop&w=1200&q=80`;
+
+const daysAgo = (days: number) => {
+  const date = new Date();
+  date.setDate(date.getDate() - days);
+  return date;
+};
+
+const CATEGORIES = [
+  {
+    name: "Electronics",
+    description: "Phones, laptops, cameras, audio and smart gadgets.",
+    image: IMG("photo-1498049794561-7780e7231661"),
+  },
+  {
+    name: "Furniture",
+    description: "Sofas, desks, chairs and home furniture with character.",
+    image: IMG("photo-1555041469-a586c61ea9bc"),
+  },
+  {
+    name: "Vehicles",
+    description: "Bicycles, motorbikes and everyday rides.",
+    image: IMG("photo-1485965120184-e220f721d03e"),
+  },
+  {
+    name: "Books",
+    description: "Textbooks, novels and collectible reads.",
+    image: IMG("photo-1512820790803-83ca734da794"),
+  },
+  {
+    name: "Fashion",
+    description: "Pre-loved clothing, shoes, watches and accessories.",
+    image: IMG("photo-1445205170230-053b83016050"),
+  },
+  {
+    name: "Home Appliances",
+    description: "Reliable appliances for a smarter, easier home.",
+    image: IMG("photo-1556911220-bff31c812dba"),
+  },
+];
+
+interface SeedListing {
+  title: string;
+  description: string;
+  price: number;
+  category: string;
+  condition: ListingCondition;
+  location: string;
+  images: string[];
+  sellerEmail: string;
+  status: ListingDoc["status"];
+  isFeatured?: boolean;
+  views: number;
+  ageDays: number;
+}
+
+const LISTINGS: SeedListing[] = [
+  {
+    title: "iPhone 13 Pro 256GB — Sierra Blue",
+    description:
+      "Well cared for iPhone 13 Pro with 256GB storage. Battery health is 89%, no scratches on the screen, and it comes with the original box and a 20W charger.",
+    price: 68000,
+    category: "Electronics",
+    condition: "like-new",
+    location: "Dhaka",
+    images: [IMG("photo-1511707171634-5f897ff02aa9"), IMG("photo-1592750475338-74b7b21085ab")],
+    sellerEmail: "seller@bechedaw.com",
+    status: "approved",
+    isFeatured: true,
+    views: 486,
+    ageDays: 5,
+  },
+  {
+    title: "MacBook Air M1 13-inch (8GB/256GB)",
+    description:
+      "Lightweight MacBook Air with Apple M1 chip, 8GB RAM and 256GB SSD. Used for university work for two years, cycle count under 180, includes a sleeve and charger.",
+    price: 71500,
+    category: "Electronics",
+    condition: "used",
+    location: "Dhaka",
+    images: [IMG("photo-1496181133206-80ce9b88a853"), IMG("photo-1517336714731-489689fd1ca8")],
+    sellerEmail: "seller@bechedaw.com",
+    status: "approved",
+    views: 391,
+    ageDays: 12,
+  },
+  {
+    title: "Sony WH-1000XM4 Noise Cancelling Headphones",
+    description:
+      "Industry-leading noise cancelling headphones in great condition. Earpads are clean, all buttons work perfectly, and the travel case is included.",
+    price: 24500,
+    category: "Electronics",
+    condition: "like-new",
+    location: "Chattogram",
+    images: [IMG("photo-1505740420928-5e560c06d30e"), IMG("photo-1583394838336-acd977736f90")],
+    sellerEmail: "seller2@bechedaw.com",
+    status: "approved",
+    views: 274,
+    ageDays: 22,
+  },
+  {
+    title: "Canon EOS 200D DSLR with 18-55mm Lens",
+    description:
+      "Entry-level DSLR that is perfect for learning photography. Shutter count around 8,000, sensor is clean, includes two batteries, charger and a 32GB memory card.",
+    price: 38000,
+    category: "Electronics",
+    condition: "used",
+    location: "Sylhet",
+    images: [IMG("photo-1516035069371-29a1b244cc32"), IMG("photo-1502920917128-1aa500764cbd")],
+    sellerEmail: "seller@bechedaw.com",
+    status: "approved",
+    views: 168,
+    ageDays: 34,
+  },
+  {
+    title: 'Samsung 43" Crystal UHD 4K Smart TV',
+    description:
+      "Crisp 4K smart TV with built-in streaming apps and two HDMI ports. Bought 18 months ago, moving to a new flat so selling it. Remote and stand included.",
+    price: 34000,
+    category: "Electronics",
+    condition: "used",
+    location: "Dhaka",
+    images: [IMG("photo-1593784991095-a205069470b6"), IMG("photo-1593359677879-a4bb92f829d1")],
+    sellerEmail: "seller@bechedaw.com",
+    status: "approved",
+    views: 143,
+    ageDays: 41,
+  },
+  {
+    title: "Xiaomi Redmi Note 12 6GB/128GB",
+    description:
+      "Great budget phone with 6GB RAM and 128GB storage. Minor hairline scratch on the back, screen protector applied since day one, battery holds a full day easily.",
+    price: 14000,
+    category: "Electronics",
+    condition: "used",
+    location: "Dhaka",
+    images: [IMG("photo-1598327105666-5b89351aff97")],
+    sellerEmail: "seller@bechedaw.com",
+    status: "pending",
+    views: 12,
+    ageDays: 1,
+  },
+  {
+    title: "Nordic 3-Seater Fabric Sofa",
+    description:
+      "Comfortable three-seater sofa in soft beige fabric with solid wood legs. Professionally cleaned last month, no stains or tears, from a pet-free home.",
+    price: 32000,
+    category: "Furniture",
+    condition: "like-new",
+    location: "Dhaka",
+    images: [IMG("photo-1555041469-a586c61ea9bc"), IMG("photo-1493663284031-b7e3aefcae8e")],
+    sellerEmail: "seller2@bechedaw.com",
+    status: "approved",
+    isFeatured: true,
+    views: 358,
+    ageDays: 8,
+  },
+  {
+    title: "Solid Sheesham Study Desk",
+    description:
+      "Sturdy solid wood study desk with two drawers and a built-in cable slot. A few normal use marks on the top surface that polish out easily.",
+    price: 12500,
+    category: "Furniture",
+    condition: "used",
+    location: "Rajshahi",
+    images: [IMG("photo-1533090161767-e6ffed986c88"), IMG("photo-1518455027359-f3f8164ba6bd")],
+    sellerEmail: "seller2@bechedaw.com",
+    status: "approved",
+    views: 97,
+    ageDays: 48,
+  },
+  {
+    title: "Ergonomic Mesh Office Chair",
+    description:
+      "Breathable mesh back office chair with adjustable height and lumbar support. Smooth wheels, no wobble, ideal for long work-from-home days.",
+    price: 9800,
+    category: "Furniture",
+    condition: "like-new",
+    location: "Dhaka",
+    images: [IMG("photo-1592078615290-033ee584e267"), IMG("photo-1580480055273-228ff5388ef8")],
+    sellerEmail: "seller2@bechedaw.com",
+    status: "approved",
+    views: 202,
+    ageDays: 16,
+  },
+  {
+    title: "Tall Wooden Bookshelf (5 Shelves)",
+    description:
+      "Spacious five-shelf wooden bookshelf in walnut finish. Assembled and ready for pickup; one small chip on the back panel that is not visible when placed against a wall.",
+    price: 5500,
+    category: "Furniture",
+    condition: "used",
+    location: "Rajshahi",
+    images: [IMG("photo-1507842217343-583bb7270b66")],
+    sellerEmail: "seller2@bechedaw.com",
+    status: "pending",
+    views: 9,
+    ageDays: 2,
+  },
+  {
+    title: "Giant Escape 3 City Bicycle",
+    description:
+      "Lightweight aluminium hybrid bicycle, size M, recently serviced with new brake pads and chain. Great commuter bike for city roads and short weekend rides.",
+    price: 18500,
+    category: "Vehicles",
+    condition: "used",
+    location: "Chattogram",
+    images: [IMG("photo-1485965120184-e220f721d03e"), IMG("photo-1532298229144-0ec0c57515c7")],
+    sellerEmail: "seller@bechedaw.com",
+    status: "approved",
+    isFeatured: true,
+    views: 311,
+    ageDays: 19,
+  },
+  {
+    title: "Honda CB Hornet 160R (2019)",
+    description:
+      "Single-owner Honda CB Hornet 160R in matte grey. Registration papers and tax token up to date, new tyres fitted last month, regular servicing from the official workshop.",
+    price: 145000,
+    category: "Vehicles",
+    condition: "used",
+    location: "Khulna",
+    images: [IMG("photo-1558981806-ec527fa84c39"), IMG("photo-1568772585407-9361f9bf3a87")],
+    sellerEmail: "seller@bechedaw.com",
+    status: "approved",
+    views: 229,
+    ageDays: 27,
+  },
+  {
+    title: "Kids Tricycle with Push Handle",
+    description: "Bright red tricycle for toddlers aged 2-4. Some paint scuffs on the wheels, sturdy frame and comfortable seat.",
+    price: 2500,
+    category: "Vehicles",
+    condition: "used",
+    location: "Sylhet",
+    images: [IMG("photo-1596990272689-2a8e54be1f7c")],
+    sellerEmail: "seller@bechedaw.com",
+    status: "rejected",
+    views: 4,
+    ageDays: 6,
+  },
+  {
+    title: "Introduction to Algorithms (CLRS) 3rd Edition",
+    description:
+      "Classic algorithms textbook, third edition, paperback. Highlighting in the first five chapters, otherwise clean pages with no missing pages or water damage.",
+    price: 1800,
+    category: "Books",
+    condition: "used",
+    location: "Dhaka",
+    images: [IMG("photo-1512820790803-83ca734da794")],
+    sellerEmail: "seller2@bechedaw.com",
+    status: "approved",
+    views: 154,
+    ageDays: 52,
+  },
+  {
+    title: "Complete Harry Potter Hardcover Box Set",
+    description:
+      "All seven Harry Potter books in hardcover with the original box. Pages are crisp and unmarked; the box shows light shelf wear on one corner.",
+    price: 6500,
+    category: "Books",
+    condition: "like-new",
+    location: "Sylhet",
+    images: [IMG("photo-1544947950-fa07a98d237f"), IMG("photo-1519682337058-a94d519337bc")],
+    sellerEmail: "seller2@bechedaw.com",
+    status: "approved",
+    views: 265,
+    ageDays: 31,
+  },
+  {
+    title: "Classic Leather Biker Jacket (Size L)",
+    description:
+      "Genuine black leather jacket with quilted shoulders and silver zippers. Tailored fit, size L, warm enough for winter mornings; worn only two seasons.",
+    price: 4500,
+    category: "Fashion",
+    condition: "used",
+    location: "Dhaka",
+    images: [IMG("photo-1551028719-00167b16eac5"), IMG("photo-1520975954732-35dd22299614")],
+    sellerEmail: "seller2@bechedaw.com",
+    status: "approved",
+    isFeatured: true,
+    views: 188,
+    ageDays: 24,
+  },
+  {
+    title: "Nike Air Zoom Pegasus 39 — UK 9",
+    description:
+      "Responsive daily running shoes with less than 100km on them. Cleaned and deodorised, outsoles show minimal wear, original box included.",
+    price: 6200,
+    category: "Fashion",
+    condition: "like-new",
+    location: "Chattogram",
+    images: [IMG("photo-1542291026-7eec264c27ff"), IMG("photo-1549298916-b41d501d3772")],
+    sellerEmail: "seller2@bechedaw.com",
+    status: "approved",
+    isFeatured: true,
+    views: 276,
+    ageDays: 14,
+  },
+  {
+    title: "Seiko 5 Sports Automatic Watch",
+    description:
+      "Reliable Seiko 5 automatic with a stainless steel bracelet and exhibition caseback. Keeps good time, minor desk-diving scratches on the clasp.",
+    price: 15500,
+    category: "Fashion",
+    condition: "used",
+    location: "Dhaka",
+    images: [IMG("photo-1523275335684-37898b6baf30"), IMG("photo-1524805444758-089113d48a6d")],
+    sellerEmail: "seller@bechedaw.com",
+    status: "approved",
+    views: 172,
+    ageDays: 38,
+  },
+  {
+    title: "Singer Front Load Washing Machine (7kg)",
+    description:
+      "7kg front-load washing machine with quick wash and delicate cycles. Works perfectly, drum was cleaned and descaled last week; includes inlet pipe.",
+    price: 28000,
+    category: "Home Appliances",
+    condition: "used",
+    location: "Dhaka",
+    images: [IMG("photo-1626806787461-102c1bfaaea1"), IMG("photo-1582735689369-4fe89db7114c")],
+    sellerEmail: "seller@bechedaw.com",
+    status: "approved",
+    views: 119,
+    ageDays: 44,
+  },
+  {
+    title: "Walton 1.5 Ton Inverter Split AC",
+    description:
+      "Energy-efficient 1.5-ton inverter split AC with cooling performance verified by a technician. Comes with remote, indoor and outdoor units; buyer arranges transport.",
+    price: 42000,
+    category: "Home Appliances",
+    condition: "used",
+    location: "Dhaka",
+    images: [IMG("photo-1585771724684-38269d6639fd")],
+    sellerEmail: "seller2@bechedaw.com",
+    status: "approved",
+    isFeatured: true,
+    views: 214,
+    ageDays: 11,
+  },
+];
+
+async function upsertUserByEmail(
+  email: string,
+  update: Record<string, unknown>,
+): Promise<Record<string, any>> {
+  const user = await collections.users().findOneAndUpdate(
+    { email },
+    {
+      $set: { ...update, updatedAt: new Date() },
+      $setOnInsert: { createdAt: new Date() },
+    },
+    { returnDocument: "after" },
+  );
+  if (!user) {
+    throw new Error(
+      `Seed user ${email} not found. Run "npm run seed:auth" in bechedaw-client first.`,
+    );
+  }
+  return user;
+}
+
+async function main() {
+  await connectDb();
+  console.log("Connected to MongoDB database:", process.env.MONGODB_DB ?? "bechedaw");
+
+  const admin = await upsertUserByEmail("admin@bechedaw.com", {
+    name: "Bechedaw Admin",
+    role: "admin",
+    sellerStatus: "approved",
+    isBanned: false,
+    isSuspended: false,
+    phone: "01700000001",
+    address: "Bechedaw HQ, Gulshan, Dhaka",
+  });
+
+  const buyer = await upsertUserByEmail("buyer@bechedaw.com", {
+    name: "Ayesha Rahman",
+    role: "user",
+    isBanned: false,
+    isSuspended: false,
+    phone: "01700000002",
+    address: "House 12, Road 5, Dhanmondi, Dhaka",
+  });
+  await collections.users().updateOne({ _id: buyer._id }, { $unset: { sellerStatus: "" } });
+
+  const seller = await upsertUserByEmail("seller@bechedaw.com", {
+    name: "Rafiq Hasan",
+    role: "seller",
+    sellerStatus: "approved",
+    isBanned: false,
+    isSuspended: false,
+    businessName: "Dhaka Gadget Hub",
+    businessDescription:
+      "Curated pre-owned electronics and rides from Dhaka, tested and described honestly.",
+    phone: "01700000003",
+    address: "Shop 14, Bashundhara City, Dhaka",
+  });
+
+  const seller2 = await upsertUserByEmail("seller2@bechedaw.com", {
+    name: "Farhana Akter",
+    role: "seller",
+    sellerStatus: "approved",
+    isBanned: false,
+    isSuspended: false,
+    businessName: "Nokshi Home & Living",
+    businessDescription:
+      "Handpicked furniture, fashion and home essentials for warm, lived-in Bangladeshi homes.",
+    phone: "01700000004",
+    address: "House 7, Nasirabad, Chattogram",
+  });
+
+  const pending = await upsertUserByEmail("pending@bechedaw.com", {
+    name: "Tanvir Ahmed",
+    role: "seller",
+    sellerStatus: "pending",
+    isBanned: false,
+    isSuspended: false,
+    businessName: "Sylhet Cycle Corner",
+    businessDescription: "Restored bicycles and commuter accessories from Sylhet.",
+    phone: "01700000005",
+    address: "Station Road, Sylhet",
+  });
+
+  // Categories
+  const categoryMap = new Map<string, ObjectId>();
+  for (const category of CATEGORIES) {
+    const doc = await collections.categories().findOneAndUpdate(
+      { name: category.name },
+      {
+        $set: { description: category.description, image: category.image, isActive: true },
+        $setOnInsert: { _id: new ObjectId(), name: category.name, createdAt: new Date() },
+      },
+      { upsert: true, returnDocument: "after" },
+    );
+    if (doc) categoryMap.set(category.name, doc._id);
+  }
+  console.log(`Seeded ${categoryMap.size} categories`);
+
+  // Listings
+  const sellerByEmail: Record<string, ObjectId> = {
+    "seller@bechedaw.com": seller._id,
+    "seller2@bechedaw.com": seller2._id,
+    "pending@bechedaw.com": pending._id,
+  };
+  const listingMap = new Map<string, ListingDoc>();
+  for (const item of LISTINGS) {
+    const sellerId = sellerByEmail[item.sellerEmail];
+    const categoryId = categoryMap.get(item.category);
+    if (!sellerId || !categoryId) continue;
+    const createdAt = daysAgo(item.ageDays);
+    const $set: Record<string, unknown> = {
+      description: item.description,
+      images: item.images,
+      price: item.price,
+      categoryId,
+      condition: item.condition,
+      location: item.location,
+      sellerId,
+      status: item.status,
+      isFeatured: Boolean(item.isFeatured),
+      views: item.views,
+      updatedAt: createdAt,
+    };
+    const doc = await collections.listings().findOneAndUpdate(
+      { title: item.title, sellerId },
+      {
+        $set,
+        $setOnInsert: { _id: new ObjectId(), title: item.title, createdAt },
+      },
+      { upsert: true, returnDocument: "after" },
+    );
+    if (doc) listingMap.set(item.title, doc as ListingDoc);
+  }
+  console.log(`Seeded ${listingMap.size} listings`);
+
+  // Buyer wishlist
+  const wishlistTitles = [
+    "iPhone 13 Pro 256GB — Sierra Blue",
+    "Nordic 3-Seater Fabric Sofa",
+    "Nike Air Zoom Pegasus 39 — UK 9",
+  ];
+  await collections.users().updateOne(
+    { _id: buyer._id },
+    {
+      $set: {
+        wishlist: wishlistTitles
+          .map((t) => listingMap.get(t)?._id)
+          .filter((id): id is ObjectId => Boolean(id)),
+      },
+    },
+  );
+
+  // Seller applications
+  const existingApp = await collections.sellerApplications().findOne({ userId: pending._id });
+  if (!existingApp) {
+    await collections.sellerApplications().insertOne({
+      _id: new ObjectId(),
+      userId: pending._id,
+      businessName: "Sylhet Cycle Corner",
+      businessDescription:
+        "I restore and sell commuter bicycles in Sylhet. Every bike is serviced before listing and I share honest condition notes.",
+      nidOrDocument: "https://placehold.co/600x400/png?text=NID+Document",
+      status: "pending",
+      reviewedBy: null,
+      reviewedAt: null,
+      createdAt: daysAgo(2),
+    });
+  }
+  for (const sellerDoc of [seller, seller2]) {
+    const existing = await collections.sellerApplications().findOne({ userId: sellerDoc._id });
+    if (!existing) {
+      await collections.sellerApplications().insertOne({
+        _id: new ObjectId(),
+        userId: sellerDoc._id,
+        businessName: sellerDoc.businessName ?? "Bechedaw Seller",
+        businessDescription: sellerDoc.businessDescription ?? "",
+        nidOrDocument: "https://placehold.co/600x400/png?text=Verified+Document",
+        status: "approved",
+        reviewedBy: admin._id,
+        reviewedAt: daysAgo(30),
+        createdAt: daysAgo(35),
+      });
+    }
+  }
+
+  // Seeded orders, payments and reviews
+  const seedOrders = [
+    {
+      key: "seed-order-sony",
+      buyerEmail: "buyer@bechedaw.com",
+      listingTitle: "Sony WH-1000XM4 Noise Cancelling Headphones",
+      status: "delivered" as const,
+      ageDays: 18,
+      review: {
+        rating: 5,
+        comment:
+          "Excellent sound and noise cancelling. The headphones arrived exactly as described and Farhana packed them really well!",
+      },
+    },
+    {
+      key: "seed-order-harry-potter",
+      buyerEmail: "buyer@bechedaw.com",
+      listingTitle: "Complete Harry Potter Hardcover Box Set",
+      status: "delivered" as const,
+      ageDays: 10,
+      review: {
+        rating: 4,
+        comment:
+          "Books are in great condition. One dust jacket had a tiny crease, but the seller mentioned it upfront.",
+      },
+    },
+    {
+      key: "seed-order-macbook",
+      buyerEmail: "buyer@bechedaw.com",
+      listingTitle: "MacBook Air M1 13-inch (8GB/256GB)",
+      status: "shipped" as const,
+      ageDays: 4,
+      review: null,
+    },
+    {
+      key: "seed-order-washing-machine",
+      buyerEmail: "buyer@bechedaw.com",
+      listingTitle: "Singer Front Load Washing Machine (7kg)",
+      status: "confirmed" as const,
+      ageDays: 1,
+      review: null,
+    },
+  ];
+
+  let seededOrderCount = 0;
+  for (const seed of seedOrders) {
+    const listing = listingMap.get(seed.listingTitle);
+    const buyerDoc = seed.buyerEmail === "buyer@bechedaw.com" ? buyer : null;
+    if (!listing || !buyerDoc) continue;
+
+    let order = await collections.orders().findOne({
+      buyerId: buyerDoc._id,
+      listingId: listing._id,
+    });
+    const createdAt = daysAgo(seed.ageDays);
+    if (!order) {
+      const orderId = new ObjectId();
+      const sellerDoc = await collections.users().findOne({ _id: listing.sellerId });
+      order = {
+        _id: orderId,
+        buyerId: buyerDoc._id,
+        sellerId: listing.sellerId,
+        listingId: listing._id,
+        amount: listing.price,
+        status: seed.status,
+        paymentStatus: "paid",
+        shippingAddress: buyerDoc.address ?? "House 12, Road 5, Dhanmondi, Dhaka",
+        listingTitle: listing.title,
+        listingImage: listing.images[0],
+        buyerName: buyerDoc.name,
+        sellerName: sellerDoc?.businessName ?? sellerDoc?.name,
+        createdAt,
+        updatedAt: daysAgo(Math.max(0, seed.ageDays - 2)),
+      };
+      await collections.orders().insertOne(order);
+
+      const transactionId = `BCH-SEED-${seed.key.toUpperCase()}`;
+      await collections.payments().updateOne(
+        { transactionId },
+        {
+          $setOnInsert: {
+            _id: new ObjectId(),
+            orderId,
+            transactionId,
+            amount: listing.price,
+            method: "sandbox",
+            status: "paid",
+            gatewayResponse: { provider: "sandbox", seeded: true },
+            createdAt,
+          },
+        },
+        { upsert: true },
+      );
+      seededOrderCount += 1;
+    }
+
+    await collections.listings().updateOne(
+      { _id: listing._id },
+      { $set: { status: "sold", updatedAt: createdAt } },
+    );
+
+    if (seed.review && order) {
+      await collections.reviews().updateOne(
+        { orderId: order._id },
+        {
+          $setOnInsert: {
+            _id: new ObjectId(),
+            orderId: order._id,
+            reviewerId: buyerDoc._id,
+            sellerId: listing.sellerId,
+            listingId: listing._id,
+            rating: seed.review.rating,
+            comment: seed.review.comment,
+            createdAt: daysAgo(Math.max(0, seed.ageDays - 3)),
+          },
+        },
+        { upsert: true },
+      );
+    }
+  }
+  console.log(`Seeded ${seededOrderCount} new orders with payments and reviews`);
+
+  // Welcome notifications (idempotent by user + title)
+  const notifications = [
+    {
+      userId: buyer._id,
+      title: "Welcome to Bechedaw",
+      message: "Browse verified listings, save favourites to your wishlist and buy with confidence.",
+      type: "welcome",
+      link: "/listings",
+    },
+    {
+      userId: seller._id,
+      title: "Your seller account is approved",
+      message: "Your store Dhaka Gadget Hub is live. Create a listing to reach buyers across Bangladesh.",
+      type: "seller-approved",
+      link: "/dashboard/seller/listings/create",
+    },
+    {
+      userId: seller2._id,
+      title: "Your seller account is approved",
+      message: "Nokshi Home & Living is live on Bechedaw. Keep your listings fresh and respond quickly to orders.",
+      type: "seller-approved",
+      link: "/dashboard/seller",
+    },
+    {
+      userId: pending._id,
+      title: "Seller application received",
+      message: "Your application for Sylhet Cycle Corner is pending admin review. We will notify you soon.",
+      type: "seller-pending",
+      link: "/dashboard/seller",
+    },
+  ];
+  for (const n of notifications) {
+    const exists = await collections
+      .notifications()
+      .findOne({ userId: n.userId, title: n.title });
+    if (!exists) {
+      await collections.notifications().insertOne({
+        _id: new ObjectId(),
+        ...n,
+        read: false,
+        createdAt: daysAgo(3),
+      });
+    }
+  }
+
+  console.log("Seed complete.");
+  console.log("Test accounts: admin@bechedaw.com / Admin@123, buyer@bechedaw.com / Buyer@123, seller@bechedaw.com / Seller@123, seller2@bechedaw.com / Seller@1234, pending@bechedaw.com / Pending@123");
+  await mongoClient.close();
+}
+
+main().catch(async (error) => {
+  console.error(error);
+  await mongoClient.close().catch(() => undefined);
+  process.exit(1);
+});
