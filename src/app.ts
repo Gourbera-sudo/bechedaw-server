@@ -11,6 +11,11 @@ import {
   adminSellerApplicationsRouter,
   sellerApplicationsRouter,
 } from "./modules/sellerApplications/routes.js";
+import {
+  adminListingsRouter,
+  listingsRouter,
+  sellerListingsRouter,
+} from "./modules/listings/routes.js";
 import { usersRouter } from "./modules/users/routes.js";
 
 export function createApp() {
@@ -41,8 +46,11 @@ export function createApp() {
   app.use("/api/notifications", notificationsRouter);
   app.use("/api/users", usersRouter);
   app.use("/api/categories", categoriesRouter);
+  app.use("/api/listings", listingsRouter);
+  app.use("/api/seller/listings", sellerListingsRouter);
   app.use("/api/seller-applications", sellerApplicationsRouter);
   app.use("/api/admin/categories", adminCategoriesRouter);
+  app.use("/api/admin/listings", adminListingsRouter);
   app.use("/api/admin/seller-applications", adminSellerApplicationsRouter);
 
   app.use(notFoundHandler);
