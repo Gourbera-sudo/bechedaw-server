@@ -163,6 +163,19 @@ reviewsRouter.get(
 );
 
 reviewsRouter.get(
+  "/testimonials",
+  asyncHandler(async (_req, res) => {
+    const reviews = await collections
+      .reviews()
+      .find({ rating: { $gte: 4 } })
+      .sort({ createdAt: -1 })
+      .limit(6)
+      .toArray();
+    res.json({ success: true, data: await enrichReviews(reviews) });
+  }),
+);
+
+reviewsRouter.get(
   "/seller/:sellerId",
   asyncHandler(async (req, res) => {
     const sellerId = maybeObjectId(req.params.sellerId);
