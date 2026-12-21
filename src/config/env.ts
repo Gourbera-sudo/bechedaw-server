@@ -23,7 +23,7 @@ export const env = {
   stripeSecretKey: process.env.STRIPE_SECRET_KEY ?? "",
   stripeWebhookSecret: process.env.STRIPE_WEBHOOK_SECRET ?? "",
   stripeCurrency: process.env.STRIPE_CURRENCY ?? "usd",
-  bdtToUsdRate: Number(process.env.BDT_TO_USD_RATE ?? 0.0085),
+  inrToUsdRate: Number(process.env.INR_TO_USD_RATE ?? 0.012),
   geminiApiKey: process.env.GEMINI_API_KEY ?? "",
   geminiModel: process.env.GEMINI_MODEL ?? "gemini-2.5-flash",
   isProduction: process.env.NODE_ENV === "production",

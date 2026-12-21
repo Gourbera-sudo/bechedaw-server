@@ -35,8 +35,8 @@ interface AssistantListing {
 function extractBudget(message: string): number | undefined {
   const normalized = message.replace(/,/g, "");
   const patterns = [
-    /(?:under|below|less than|max(?:imum)?|budget(?: is| of)?|upto|up to|<=?)\s*(?:bdt|tk|৳|taka)?\s*(\d{2,9})/i,
-    /(\d{2,9})\s*(?:bdt|tk|taka|৳)/i,
+    /(?:under|below|less than|max(?:imum)?|budget(?: is| of)?|upto|up to|<=?)\s*(?:inr|rs\.?|₹|rupees?)?\s*(\d{2,9})/i,
+    /(\d{2,9})\s*(?:inr|rs\.?|rupees?|₹)/i,
   ];
   for (const pattern of patterns) {
     const match = normalized.match(pattern);
@@ -50,7 +50,7 @@ function extractKeywords(message: string): string[] {
     "i", "need", "want", "looking", "for", "a", "an", "the", "used", "new", "like", "under",
     "below", "budget", "in", "at", "with", "and", "or", "to", "buy", "find", "me", "some",
     "good", "best", "cheap", "please", "show", "any", "of", "is", "are", "can", "you",
-    "bdt", "tk", "taka", "less", "than", "max", "maximum", "upto", "up", "my", "near",
+    "inr", "rs", "rupee", "rupees", "less", "than", "max", "maximum", "upto", "up", "my", "near",
   ]);
   return [...new Set(
     message
@@ -158,7 +158,7 @@ function localFallbackReply(
   }
 
   if (candidates.length === 0) {
-    const suffix = budget ? ` under ৳${budget.toLocaleString("en-BD")}` : "";
+    const suffix = budget ? ` under ₹${budget.toLocaleString("en-IN")}` : "";
     return {
       reply: `I couldn't find any approved listings matching your request${suffix} right now. Try broadening your budget, choosing another category, or browsing all listings.`,
       recommended: [],
@@ -166,11 +166,11 @@ function localFallbackReply(
   }
 
   const top = candidates.slice(0, 4);
-  const priceNote = budget ? ` under ৳${budget.toLocaleString("en-BD")}` : "";
+  const priceNote = budget ? ` under ₹${budget.toLocaleString("en-IN")}` : "";
   const lines = top
     .map(
       (l) =>
-        `• ${l.title} — ৳${l.price.toLocaleString("en-BD")} (${l.condition}, ${l.location})`,
+        `• ${l.title} — ₹${l.price.toLocaleString("en-IN")} (${l.condition}, ${l.location})`,
     )
     .join("\n");
   const faqPart = matchedFaq ? `\n\n${matchedFaq.answer}` : "";
@@ -185,12 +185,12 @@ async function callGemini(
   candidates: AssistantListing[],
   history: { role: "user" | "assistant"; content: string }[],
 ): Promise<{ reply: string; recommendedIds: string[] }> {
-  const systemInstruction = `You are Bechedaw Assistant, a helpful shopping assistant for Bechedaw.com, a community marketplace for pre-owned goods in Bangladesh (currency BDT, written ৳).
+  const systemInstruction = `You are Bechedaw Assistant, a helpful shopping assistant for Bechedaw.com, a community marketplace for pre-owned goods in India (currency INR, written ₹).
 Rules:
 - Recommend ONLY listings provided in the AVAILABLE_LISTINGS JSON. Never invent listings, IDs, prices, or availability.
 - If no listing fits, say so honestly and suggest browsing categories or adjusting the budget.
 - Help with platform FAQs: buyers browse, buy via secure payment gateway, sellers must be approved by an admin, listings are moderated, reviews can be left once per delivered order, refunds are handled by admins.
-- Be concise, friendly, and format prices in BDT (৳).
+- Be concise, friendly, and format prices in INR (₹).
 - Respond with strict JSON only in this shape: {"reply": string, "recommendedListingIds": string[]} using ids only from AVAILABLE_LISTINGS (max 4).`;
 
   const contents = [

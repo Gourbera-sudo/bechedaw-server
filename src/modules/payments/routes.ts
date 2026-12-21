@@ -33,8 +33,8 @@ function generateTransactionId(): string {
   return `BCH-${Date.now()}-${crypto.randomBytes(3).toString("hex").toUpperCase()}`;
 }
 
-function stripeAmountCents(bdtAmount: number): number {
-  return Math.max(50, Math.round(bdtAmount * env.bdtToUsdRate * 100));
+function stripeAmountCents(inrAmount: number): number {
+  return Math.max(50, Math.round(inrAmount * env.inrToUsdRate * 100));
 }
 
 async function fulfillPayment(
@@ -233,7 +233,7 @@ paymentsRouter.post(
                 unit_amount: stripeAmountCents(order.amount),
                 product_data: {
                   name: `Bechedaw order: ${order.listingTitle ?? "Pre-owned item"}`,
-                  description: `Order ${String(order._id)} • BDT ${order.amount}`,
+                  description: `Order ${String(order._id)} • INR ${order.amount}`,
                 },
               },
             },
