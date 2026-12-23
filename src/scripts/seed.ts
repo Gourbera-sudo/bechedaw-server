@@ -244,7 +244,7 @@ const LISTINGS: SeedListing[] = [
     category: "Vehicles",
     condition: "used",
     location: "Bengaluru",
-    images: [IMG("photo-1596990272689-2a8e54be1f7c")],
+    images: [IMG("photo-1571068316344-75bc76f77890")],
     sellerEmail: "seller@bechedaw.com",
     status: "rejected",
     views: 4,
@@ -350,6 +350,304 @@ const LISTINGS: SeedListing[] = [
     isFeatured: true,
     views: 214,
     ageDays: 11,
+  },
+  {
+    title: "Apple iPad 9th Gen 64GB Wi-Fi",
+    description:
+      "Space Grey iPad with a 10.2-inch Retina display and 64GB storage. Includes the original 20W adapter, a tempered glass screen protector already applied and a folio case.",
+    price: 19500,
+    category: "Electronics",
+    condition: "like-new",
+    location: "Mumbai",
+    images: [IMG("photo-1544244015-0df4b3ffc6b0")],
+    sellerEmail: "seller@bechedaw.com",
+    status: "approved",
+    isFeatured: true,
+    views: 412,
+    ageDays: 3,
+  },
+  {
+    title: "iPhone 12 128GB — Black",
+    description:
+      "Well maintained iPhone 12 with 128GB storage and 86% battery health. Always used with a case, no cracks or dents, and Face ID works perfectly. Box and cable included.",
+    price: 27500,
+    category: "Electronics",
+    condition: "used",
+    location: "Kolkata",
+    images: [IMG("photo-1585060544812-6b45742d762f")],
+    sellerEmail: "seller@bechedaw.com",
+    status: "approved",
+    views: 224,
+    ageDays: 7,
+  },
+  {
+    title: "JBL Flip 6 Bluetooth Speaker",
+    description:
+      "Portable waterproof Bluetooth speaker with punchy bass and 12-hour battery life. Used indoors only, no scratches on the body, original USB-C cable included.",
+    price: 6800,
+    category: "Electronics",
+    condition: "like-new",
+    location: "Bengaluru",
+    images: [IMG("photo-1608043152269-423dbba4e7e1")],
+    sellerEmail: "seller@bechedaw.com",
+    status: "approved",
+    views: 156,
+    ageDays: 14,
+  },
+  {
+    title: "Dell Inspiron 15 Laptop (i5 11th Gen, 16GB)",
+    description:
+      "Reliable everyday laptop with an 11th gen Intel Core i5 processor, 16GB RAM and 512GB SSD. Battery holds around 5 hours; charger included. Great for students and office work.",
+    price: 32000,
+    category: "Electronics",
+    condition: "used",
+    location: "Pune",
+    images: [IMG("photo-1588872657578-7efd1f1555ed")],
+    sellerEmail: "seller2@bechedaw.com",
+    status: "approved",
+    views: 121,
+    ageDays: 20,
+  },
+  {
+    title: "Mustard Yellow Accent Armchair",
+    description:
+      "Stylish upholstered accent chair in mustard yellow fabric with slim black metal legs. Very comfortable for reading corners; light wear on the feet, otherwise excellent.",
+    price: 7200,
+    category: "Furniture",
+    condition: "like-new",
+    location: "Mumbai",
+    images: [IMG("photo-1586023492125-27b2c045efd7")],
+    sellerEmail: "seller2@bechedaw.com",
+    status: "approved",
+    isFeatured: true,
+    views: 298,
+    ageDays: 6,
+  },
+  {
+    title: "Solid Wood Bar Stool",
+    description:
+      "Sturdy counter-height bar stool with a contoured wooden seat and footrest. Minimal assembly needed, all screws and Allen key included. Fits kitchen counters and balconies.",
+    price: 3200,
+    category: "Furniture",
+    condition: "like-new",
+    location: "Bengaluru",
+    images: [IMG("photo-1503602642458-232111445657")],
+    sellerEmail: "seller2@bechedaw.com",
+    status: "approved",
+    views: 141,
+    ageDays: 13,
+  },
+  {
+    title: "Queen Size Upholstered Bed with Storage",
+    description:
+      "Tufted queen-size bed with hydraulic under-bed storage and a padded headboard in beige linen fabric. Minor scuff on one side panel, mattress not included. Pickup from Jaipur.",
+    price: 16500,
+    category: "Furniture",
+    condition: "used",
+    location: "Jaipur",
+    images: [IMG("photo-1505693416388-ac5ce068fe85")],
+    sellerEmail: "seller2@bechedaw.com",
+    status: "approved",
+    views: 109,
+    ageDays: 26,
+  },
+  {
+    title: "City Road Bicycle (Single Speed)",
+    description:
+      "Lightweight single-speed road bicycle with a clean white frame, comfortable saddle and new brake cables. Ideal for daily commutes and flat city rides. Serviced last week.",
+    price: 11000,
+    category: "Vehicles",
+    condition: "like-new",
+    location: "Bengaluru",
+    images: [IMG("photo-1571068316344-75bc76f77890")],
+    sellerEmail: "seller@bechedaw.com",
+    status: "approved",
+    views: 178,
+    ageDays: 9,
+  },
+  {
+    title: "Bajaj Pulsar NS200 (2019)",
+    description:
+      "Single-owner naked street bike in orange and black, 24,000 km on the odometer. RC, insurance and PUC valid; new tyres and a fresh service done last month.",
+    price: 62000,
+    category: "Vehicles",
+    condition: "used",
+    location: "Pune",
+    images: [IMG("photo-1558981403-c5f9899a28bc")],
+    sellerEmail: "seller@bechedaw.com",
+    status: "approved",
+    views: 164,
+    ageDays: 23,
+  },
+  {
+    title: "The Design of Everyday Things — Paperback",
+    description:
+      "Don Norman's classic on human-centred design, paperback edition. Clean pages with a few pencil notes in the margins of the first two chapters.",
+    price: 450,
+    category: "Books",
+    condition: "like-new",
+    location: "Kolkata",
+    images: [IMG("photo-1495446815901-a7297e633e8d")],
+    sellerEmail: "seller2@bechedaw.com",
+    status: "approved",
+    views: 88,
+    ageDays: 17,
+  },
+  {
+    title: "JEE Advanced Study Pack (FIITJEE + NCERT)",
+    description:
+      "Bundle of FIITJEE Advanced material for Physics, Chemistry and Maths along with NCERT textbooks. Some highlighting and solved examples marked; no missing pages.",
+    price: 2200,
+    category: "Books",
+    condition: "used",
+    location: "Jaipur",
+    images: [IMG("photo-1497633762265-9d179a990aa6")],
+    sellerEmail: "seller2@bechedaw.com",
+    status: "approved",
+    views: 76,
+    ageDays: 29,
+  },
+  {
+    title: "Paulo Coelho Collection — 5 Book Bundle",
+    description:
+      "Five Paulo Coelho paperbacks including The Alchemist and The Pilgrimage. Well read with slightly tanned page edges, covers intact and no torn pages.",
+    price: 1100,
+    category: "Books",
+    condition: "used",
+    location: "Mumbai",
+    images: [IMG("photo-1543002588-bfa74002ed7e")],
+    sellerEmail: "seller2@bechedaw.com",
+    status: "approved",
+    views: 95,
+    ageDays: 33,
+  },
+  {
+    title: "Quilted Leather Sling Bag",
+    description:
+      "Elegant black quilted sling bag with a gold-tone chain strap and zip top. Fits a phone, wallet and small essentials; used only a handful of times.",
+    price: 4200,
+    category: "Fashion",
+    condition: "like-new",
+    location: "Mumbai",
+    images: [IMG("photo-1548036328-c9fa89d128fa")],
+    sellerEmail: "seller2@bechedaw.com",
+    status: "approved",
+    isFeatured: true,
+    views: 241,
+    ageDays: 9,
+  },
+  {
+    title: "Navy Laptop Backpack (25L)",
+    description:
+      "Durable navy backpack with a padded 15-inch laptop sleeve, three zip compartments and side bottle pocket. Zippers run smoothly; light wear on the base.",
+    price: 1200,
+    category: "Fashion",
+    condition: "used",
+    location: "Kolkata",
+    images: [IMG("photo-1553062407-98eeb64c6a62")],
+    sellerEmail: "seller2@bechedaw.com",
+    status: "approved",
+    views: 84,
+    ageDays: 18,
+  },
+  {
+    title: "Ray-Ban Round Metal Sunglasses",
+    description:
+      "Classic round metal-frame sunglasses with green tinted lenses and full UV protection. Lenses are scratch-free; includes a protective case and cleaning cloth.",
+    price: 5800,
+    category: "Fashion",
+    condition: "like-new",
+    location: "Bengaluru",
+    images: [IMG("photo-1511499767150-a48a237f0083"), IMG("photo-1572635196237-14b3f281503f")],
+    sellerEmail: "seller@bechedaw.com",
+    status: "approved",
+    views: 149,
+    ageDays: 12,
+  },
+  {
+    title: "Cotton Kurta & Dupatta Set (Size M)",
+    description:
+      "Handloom cotton kurta with matching dupatta in a soft neutral palette, size M. Worn once for a family function and professionally laundered since.",
+    price: 1900,
+    category: "Fashion",
+    condition: "like-new",
+    location: "Jaipur",
+    images: [IMG("photo-1445205170230-053b83016050")],
+    sellerEmail: "seller2@bechedaw.com",
+    status: "approved",
+    views: 103,
+    ageDays: 21,
+  },
+  {
+    title: "Smart Robot Vacuum Cleaner",
+    description:
+      "Self-charging robot vacuum with app scheduling and multi-surface cleaning modes. Works perfectly on tiles, wood and low-pile carpets; replacement brushes and dock included.",
+    price: 12500,
+    category: "Home Appliances",
+    condition: "like-new",
+    location: "Pune",
+    images: [IMG("photo-1558317374-067fb5f30001")],
+    sellerEmail: "seller2@bechedaw.com",
+    status: "approved",
+    isFeatured: true,
+    views: 187,
+    ageDays: 7,
+  },
+  {
+    title: "Bajaj 750W Mixer Grinder",
+    description:
+      "Powerful 750W mixer grinder with three stainless steel jars for grinding masalas, chutneys and smoothies. Motor runs smoothly; jars show light use.",
+    price: 1800,
+    category: "Home Appliances",
+    condition: "used",
+    location: "Kolkata",
+    images: [IMG("photo-1585515320310-259814833e62")],
+    sellerEmail: "seller@bechedaw.com",
+    status: "approved",
+    views: 72,
+    ageDays: 25,
+  },
+  {
+    title: "Retro 190L Single-Door Refrigerator",
+    description:
+      "Charming mint-green retro-style 190L refrigerator with direct cool technology. Cooling is strong, door seal is tight, and it has been cleaned and defrosted before listing.",
+    price: 9500,
+    category: "Home Appliances",
+    condition: "used",
+    location: "Pune",
+    images: [IMG("photo-1571175443880-49e1d25b2bc5")],
+    sellerEmail: "seller2@bechedaw.com",
+    status: "approved",
+    views: 126,
+    ageDays: 30,
+  },
+  {
+    title: "Samsung Galaxy Tab S6 Lite (Wi-Fi, 64GB)",
+    description:
+      "10.4-inch Android tablet with S Pen, 64GB storage and a clear protective case. Screen is clean with a pre-applied protector; battery lasts a full day of classes.",
+    price: 16500,
+    category: "Electronics",
+    condition: "like-new",
+    location: "Kolkata",
+    images: [IMG("photo-1498049794561-7780e7231661")],
+    sellerEmail: "seller@bechedaw.com",
+    status: "pending",
+    views: 7,
+    ageDays: 1,
+  },
+  {
+    title: "Grey Cotton Baseball Cap",
+    description:
+      "Washed grey cotton cap with an adjustable strap at the back. Lightly worn and freshly cleaned, no fading or fraying; one size fits most adults.",
+    price: 650,
+    category: "Fashion",
+    condition: "used",
+    location: "Mumbai",
+    images: [IMG("photo-1521369909029-2afed882baee")],
+    sellerEmail: "seller2@bechedaw.com",
+    status: "pending",
+    views: 5,
+    ageDays: 2,
   },
 ];
 
@@ -486,6 +784,18 @@ async function main() {
     if (doc) listingMap.set(item.title, doc as ListingDoc);
   }
   console.log(`Seeded ${listingMap.size} listings`);
+
+  // Listings with active paid orders stay marked as sold instead of reverting to their seed status.
+  const activeOrders = await collections
+    .orders()
+    .find({ status: { $in: ["confirmed", "shipped", "delivered"] }, paymentStatus: "paid" })
+    .toArray();
+  for (const order of activeOrders) {
+    await collections.listings().updateOne(
+      { _id: order.listingId, status: { $ne: "sold" } },
+      { $set: { status: "sold", updatedAt: new Date() } },
+    );
+  }
 
   // Buyer wishlist
   const wishlistTitles = [
@@ -705,7 +1015,8 @@ async function main() {
   }
 
   console.log("Seed complete.");
-  console.log("Test accounts: admin@bechedaw.com / Admin@123, buyer@bechedaw.com / Buyer@123, seller@bechedaw.com / Seller@123, seller2@bechedaw.com / Seller@1234, pending@bechedaw.com / Pending@123");
+  const adminPassword = process.env.ADMIN_PASSWORD || "Admin@123";
+  console.log(`Test accounts: admin@bechedaw.com / ${adminPassword}, buyer@bechedaw.com / Buyer@123, seller@bechedaw.com / Seller@123, seller2@bechedaw.com / Seller@1234, pending@bechedaw.com / Pending@123`);
   await mongoClient.close();
 }
 

@@ -57,3 +57,33 @@ notificationsRouter.patch(
     res.json({ success: true, message: "All notifications marked as read" });
   }),
 );
+
+notificationsRouter.delete(
+  "/:id",
+  requireAuth,
+  asyncHandler(async (req, res) => {
+    const id = maybeObjectId(req.params.id);
+    if (!id) throw new ApiError(400, "Invalid notification id");
+    const result = await collections.notifications().deleteOne({
+      _id: id,
+      userId: maybeObjectId(req.user!.id)!,
+    });
+    if (result.deletedCount === 0) throw new ApiError(404, "Notification not found");
+    res.json({ success: true, message: "Notification cleared" });
+  }),
+);
+
+notificationsRouter.delete(
+  "/",
+  requireAuth,
+  asyncHandler(async (req, res) => {
+    const result = await collections.notifications().deleteMany({
+      userId: maybeObjectId(req.user!.id)!,
+    });
+    res.json({
+      success: true,
+      message: "All notifications cleared",
+      data: { deletedCount: result.deletedCount },
+    });
+  }),
+);

@@ -109,15 +109,16 @@ function buildListingFilter(query: Record<string, unknown>) {
 function resolveSort(sort: unknown): Sort {
   switch (sort) {
     case "price_asc":
-      return { price: 1 };
+      return { price: 1, _id: 1 };
     case "price_desc":
-      return { price: -1 };
+      return { price: -1, _id: 1 };
     case "popular":
-      return { views: -1, createdAt: -1 };
+      return { views: -1, createdAt: -1, _id: 1 };
     case "oldest":
-      return { createdAt: 1 };
+      return { createdAt: 1, _id: 1 };
+    case "newest":
     default:
-      return { createdAt: -1 };
+      return { createdAt: -1, _id: 1 };
   }
 }
 
@@ -421,12 +422,12 @@ adminListingsRouter.get(
     const { page, limit, skip } = parsePagination(query, 12);
     const sort: Sort =
       query.sort === "price_asc"
-        ? { price: 1 }
+        ? { price: 1, _id: 1 }
         : query.sort === "price_desc"
-          ? { price: -1 }
+          ? { price: -1, _id: 1 }
           : query.sort === "oldest"
-            ? { createdAt: 1 }
-            : { createdAt: -1 };
+            ? { createdAt: 1, _id: 1 }
+            : { createdAt: -1, _id: 1 };
 
     const [items, total] = await Promise.all([
       collections.listings().find(filter).sort(sort).skip(skip).limit(limit).toArray(),
