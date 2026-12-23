@@ -24,6 +24,7 @@ import {
 import {
   adminTransactionsRouter,
   paymentsRouter,
+  stripeWebhookHandler,
 } from "./modules/payments/routes.js";
 import {
   adminReviewsRouter,
@@ -46,6 +47,12 @@ export function createApp() {
       origin: [env.clientUrl, "http://localhost:3000", "http://127.0.0.1:3000"],
       credentials: true,
     }),
+  );
+  // Stripe webhooks need the raw request body for signature verification.
+  app.post(
+    "/api/payments/stripe/webhook",
+    express.raw({ type: "application/json" }),
+    stripeWebhookHandler,
   );
   app.use(express.json({ limit: "6mb" }));
 

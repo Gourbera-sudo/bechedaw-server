@@ -1,5 +1,5 @@
 import crypto from "node:crypto";
-import { Router, type Request } from "express";
+import { Router, type Request, type Response } from "express";
 import { ObjectId, type Filter } from "mongodb";
 import Stripe from "stripe";
 import { z } from "zod";
@@ -102,6 +102,88 @@ async function fulfillPayment(
   return { alreadyProcessed: false };
 }
 
+type StripeCompletion =
+  | { ok: true; orderId: string; alreadyProcessed: boolean }
+  | { ok: false; reason: string; orderId?: string };
+
+async function completeStripeCheckoutSession(
+  session: Stripe.Checkout.Session,
+): Promise<StripeCompletion> {
+  const paymentId = maybeObjectId(session.metadata?.paymentId);
+  const orderId = maybeObjectId(session.metadata?.orderId);
+  if (!paymentId || !orderId) return { ok: false, reason: "invalid_session" };
+
+  const [payment, order] = await Promise.all([
+    collections.payments().findOne({ _id: paymentId }),
+    collections.orders().findOne({ _id: orderId }),
+  ]);
+  if (!payment || !order || String(payment.orderId) !== String(orderId)) {
+    return { ok: false, reason: "invalid_payment_record", orderId: String(orderId) };
+  }
+  if (session.payment_status !== "paid") {
+    return { ok: false, reason: "payment_not_completed", orderId: String(orderId) };
+  }
+  if (session.amount_total !== stripeAmountCents(order.amount)) {
+    await collections.payments().updateOne(
+      { _id: payment._id },
+      {
+        $set: {
+          status: "failed",
+          gatewayResponse: { provider: "stripe", sessionId: session.id, error: "Amount mismatch" },
+        },
+      },
+    );
+    return { ok: false, reason: "amount_mismatch", orderId: String(orderId) };
+  }
+  if (order.status === "cancelled" || order.status === "refunded") {
+    return { ok: false, reason: "order_not_payable", orderId: String(orderId) };
+  }
+
+  const result = await fulfillPayment(payment, order, {
+    provider: "stripe",
+    sessionId: session.id,
+    paymentIntent: session.payment_intent,
+    amountTotal: session.amount_total,
+    currency: session.currency,
+  });
+  return { ok: true, orderId: String(orderId), alreadyProcessed: result.alreadyProcessed };
+}
+
+async function failStripeCheckoutSession(
+  session: Stripe.Checkout.Session,
+  reason: string,
+): Promise<void> {
+  const paymentId = maybeObjectId(session.metadata?.paymentId);
+  if (!paymentId) return;
+  const payment = await collections.payments().findOne({ _id: paymentId });
+  if (!payment || payment.status !== "pending") return;
+
+  const now = new Date();
+  await collections.payments().updateOne(
+    { _id: payment._id },
+    {
+      $set: {
+        status: "failed",
+        gatewayResponse: { provider: "stripe", sessionId: session.id, error: reason },
+      },
+    },
+  );
+  const order = await collections.orders().findOne({ _id: payment.orderId });
+  if (!order || order.paymentStatus === "paid") return;
+
+  await collections.orders().updateOne(
+    { _id: order._id },
+    { $set: { paymentStatus: "failed", updatedAt: now } },
+  );
+  await notify(
+    order.buyerId,
+    "Payment failed",
+    `Your payment for "${order.listingTitle ?? "your order"}" did not complete. You can retry checkout.`,
+    "payment-failed",
+    `/dashboard/user/orders/${order._id}`,
+  );
+}
+
 // ---------------- Stripe redirect callback (no bearer token) ----------------
 paymentsRouter.get(
   "/stripe/callback",
@@ -118,43 +200,12 @@ paymentsRouter.get(
 
     try {
       const session = await stripe.checkout.sessions.retrieve(sessionId);
-      const paymentId = maybeObjectId(session.metadata?.paymentId);
-      const orderId = maybeObjectId(session.metadata?.orderId);
-      if (!paymentId || !orderId) return cancelRedirect("invalid_session");
-      if (session.payment_status !== "paid") return cancelRedirect("payment_not_completed", String(orderId));
+      const result = await completeStripeCheckoutSession(session);
+      if (!result.ok) return cancelRedirect(result.reason, result.orderId);
 
-      const [payment, order] = await Promise.all([
-        collections.payments().findOne({ _id: paymentId }),
-        collections.orders().findOne({ _id: orderId }),
-      ]);
-      if (!payment || !order || String(payment.orderId) !== String(orderId)) {
-        return cancelRedirect("invalid_payment_record");
-      }
-      if (session.amount_total !== stripeAmountCents(order.amount)) {
-        await collections.payments().updateOne(
-          { _id: payment._id },
-          {
-            $set: {
-              status: "failed",
-              gatewayResponse: { sessionId, error: "Amount mismatch" },
-            },
-          },
-        );
-        return cancelRedirect("amount_mismatch", String(orderId));
-      }
-      if (order.status === "cancelled" || order.status === "refunded") {
-        return cancelRedirect("order_not_payable", String(orderId));
-      }
-
-      await fulfillPayment(payment, order, {
-        provider: "stripe",
-        sessionId,
-        paymentIntent: session.payment_intent,
-        amountTotal: session.amount_total,
-        currency: session.currency,
-      });
-
-      res.redirect(`${env.clientUrl}/payment/success?orderId=${String(orderId)}`);
+      res.redirect(
+        `${env.clientUrl}/payment/success?orderId=${encodeURIComponent(result.orderId)}`,
+      );
     } catch (error) {
       if (error instanceof ApiError) {
         return res.redirect(
@@ -166,6 +217,52 @@ paymentsRouter.get(
     }
   }),
 );
+
+// ---------------- Stripe webhook (raw body, signature verified) ----------------
+export const stripeWebhookHandler = asyncHandler(async (req: Request, res: Response) => {
+  if (!stripe) throw new ApiError(503, "Stripe is not configured");
+  if (!env.stripeWebhookSecret) {
+    throw new ApiError(503, "Stripe webhook secret is not configured");
+  }
+  const signature = req.headers["stripe-signature"];
+  if (typeof signature !== "string" || !signature) {
+    throw new ApiError(400, "Missing Stripe signature");
+  }
+  const rawBody = Buffer.isBuffer(req.body)
+    ? req.body
+    : Buffer.from(typeof req.body === "string" ? req.body : "");
+
+  let event: Stripe.Event;
+  try {
+    event = stripe.webhooks.constructEvent(rawBody, signature, env.stripeWebhookSecret);
+  } catch {
+    throw new ApiError(400, "Invalid Stripe webhook signature");
+  }
+
+  switch (event.type) {
+    case "checkout.session.completed":
+    case "checkout.session.async_payment_succeeded": {
+      const session = event.data.object as Stripe.Checkout.Session;
+      if (session.payment_status === "paid") {
+        const result = await completeStripeCheckoutSession(session);
+        if (!result.ok) {
+          console.warn(`[stripe webhook] session ${session.id} not completed: ${result.reason}`);
+        }
+      }
+      break;
+    }
+    case "checkout.session.async_payment_failed":
+      await failStripeCheckoutSession(event.data.object as Stripe.Checkout.Session, "async_payment_failed");
+      break;
+    case "checkout.session.expired":
+      await failStripeCheckoutSession(event.data.object as Stripe.Checkout.Session, "checkout_session_expired");
+      break;
+    default:
+      break;
+  }
+
+  res.json({ received: true });
+});
 
 paymentsRouter.use(requireAuth);
 
