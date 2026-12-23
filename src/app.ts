@@ -42,9 +42,24 @@ export function createApp() {
   const app = express();
   app.set("trust proxy", 1);
 
+  const allowedOrigins = new Set([
+    env.clientUrl,
+    "http://localhost:3000",
+    "http://127.0.0.1:3000",
+  ]);
   app.use(
     cors({
-      origin: [env.clientUrl, "http://localhost:3000", "http://127.0.0.1:3000"],
+      origin: (origin, callback) => {
+        if (
+          !origin ||
+          allowedOrigins.has(origin) ||
+          /^https:\/\/bechedaw-client[a-z0-9-]*\.vercel\.app$/.test(origin)
+        ) {
+          callback(null, true);
+          return;
+        }
+        callback(null, false);
+      },
       credentials: true,
     }),
   );
@@ -95,3 +110,7 @@ export function createApp() {
   app.use(errorHandler);
   return app;
 }
+
+export const app = createApp();
+
+

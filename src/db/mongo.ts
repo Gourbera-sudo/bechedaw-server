@@ -141,10 +141,20 @@ export const collections = {
   notifications: () => db.collection<NotificationDoc>("notifications"),
 };
 
+let connectPromise: Promise<void> | null = null;
+
 export async function connectDb(): Promise<void> {
-  await mongoClient.connect();
-  await mongoClient.db(env.mongodbDb).command({ ping: 1 });
-  await ensureIndexes();
+  if (!connectPromise) {
+    connectPromise = (async () => {
+      await mongoClient.connect();
+      await mongoClient.db(env.mongodbDb).command({ ping: 1 });
+      await ensureIndexes();
+    })().catch((error) => {
+      connectPromise = null;
+      throw error;
+    });
+  }
+  return connectPromise;
 }
 
 export async function ensureIndexes(): Promise<void> {
