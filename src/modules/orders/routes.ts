@@ -158,9 +158,15 @@ ordersRouter.patch(
     if (order.status === "delivered" || order.status === "shipped") {
       throw new ApiError(400, "This order can no longer be cancelled");
     }
+    const now = new Date();
     await collections.orders().updateOne(
       { _id: id },
-      { $set: { status: "cancelled", updatedAt: new Date() } },
+      { $set: { status: "cancelled", updatedAt: now } },
+    );
+    // Close any unpaid payment attempts so they cannot be completed after cancellation.
+    await collections.payments().updateMany(
+      { orderId: id, status: "pending" },
+      { $set: { status: "failed" } },
     );
     res.json({ success: true, message: "Order cancelled" });
   }),
