@@ -284,6 +284,12 @@ paymentsRouter.post(
     if (order.paymentStatus === "paid") {
       throw new ApiError(409, "This order has already been paid");
     }
+    if (order.paymentMethod === "cod") {
+      throw new ApiError(
+        400,
+        "This order is set to Cash on Delivery and cannot be paid online",
+      );
+    }
     const alreadyPaid = await collections.payments().findOne({
       orderId,
       status: "paid",

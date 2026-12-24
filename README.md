@@ -22,8 +22,8 @@ The Bechedaw server is the REST API that powers the Bechedaw.com community marke
 - **Users:** profile management, wishlist, role/seller status fields, and admin user controls (ban, suspend, promote).
 - **Categories:** public category listing with admin create/update/delete moderation.
 - **Listings:** public browse with search, category/price/condition/location filters, sorting (oldest/newest with stable tie-breaking), pagination, view counts, featured listings, seller ownership controls, and admin approval/rejection.
-- **Orders:** buyer checkout/order creation, buyer/seller/admin order views, seller status updates, buyer cancellation (which fails unpaid payment attempts), and admin refunds.
-- **Payments:** payment transaction records with unique `transactionId`, Stripe Checkout session creation, verified Stripe return callback, Stripe webhook handling (`checkout.session.completed`, `async_payment_succeeded`, `async_payment_failed`, `expired` with signature verification and idempotency), sandbox gateway fallback, and admin transaction listing.
+- **Orders:** buyer checkout/order creation with online payment or Cash on Delivery (`paymentMethod: "online" | "cod"`), buyer/seller/admin order views, seller status updates (including shipping COD orders before cash collection), buyer cancellation (which fails unpaid payment attempts and releases COD listings), and admin refunds.
+- **Payments:** payment transaction records with unique `transactionId`, Stripe Checkout session creation, verified Stripe return callback, Stripe webhook handling (`checkout.session.completed`, `async_payment_succeeded`, `async_payment_failed`, `expired` with signature verification and idempotency), sandbox gateway fallback, Cash on Delivery transactions settled on delivery confirmation, and admin transaction listing.
 - **Reviews:** buyer reviews tied to orders with seller review listings and admin moderation.
 - **Seller applications:** buyer-to-seller applications with admin approval/rejection workflow.
 - **Notifications:** per-user notifications with mark-read, per-item delete, and clear-all endpoints.
@@ -127,4 +127,5 @@ Every payment attempt is stored in the `payments` collection with `_id`, `orderI
 - The return callback `GET /api/payments/stripe/callback` verifies the session and amount before marking the payment paid.
 - Register `POST https://<server-host>/api/payments/stripe/webhook` with Stripe and set `STRIPE_WEBHOOK_SECRET` for server-side confirmation, expiry handling, and retries.
 - When Stripe is not configured, the sandbox gateway (`/api/payments/sandbox/complete`) lets buyers simulate success or failure.
+- Cash on Delivery orders are created by `POST /api/orders` with `paymentMethod: "cod"`: the listing is reserved (`status: "sold"`), the order is confirmed with `paymentStatus: "unpaid"`, and a pending payment record with `method: "cod"` is created. Sellers can ship confirmed COD orders; when delivery is confirmed, the COD payment is marked `paid` and cash collection is recorded. Cancelling a COD order before delivery marks the COD payment `failed` and restores the listing to `approved`.
 - Admin refunds mark paid payments `refunded` and restore the listing when no other paid order exists.

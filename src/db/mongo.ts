@@ -65,6 +65,7 @@ export type OrderStatus =
   | "cancelled"
   | "refunded";
 export type PaymentStatus = "unpaid" | "paid" | "failed" | "refunded";
+export type PaymentMethod = "online" | "cod";
 
 export interface OrderDoc {
   _id: ObjectId;
@@ -74,6 +75,7 @@ export interface OrderDoc {
   amount: number;
   status: OrderStatus;
   paymentStatus: PaymentStatus;
+  paymentMethod?: PaymentMethod;
   shippingAddress: string;
   listingTitle?: string;
   listingImage?: string;

@@ -5,6 +5,7 @@ import {
   collections,
   maybeObjectId,
   type OrderDoc,
+  type PaymentDoc,
 } from "../../db/mongo.js";
 import {
   requireApprovedSeller,
@@ -32,7 +33,12 @@ const createOrderSchema = z.object({
     .trim()
     .min(10, "Shipping address must be at least 10 characters")
     .max(400),
+  paymentMethod: z.enum(["online", "cod"]).optional().default("online"),
 });
+
+function codTransactionId(orderId: ObjectId): string {
+  return `COD-${Date.now()}-${orderId.toHexString().slice(-6).toUpperCase()}`;
+}
 
 ordersRouter.use(requireAuth);
 
@@ -57,6 +63,7 @@ ordersRouter.post(
   "/",
   asyncHandler(async (req, res) => {
     const body = createOrderSchema.parse(req.body ?? {});
+    const paymentMethod = body.paymentMethod;
     const listingId = maybeObjectId(body.listingId);
     if (!listingId) throw new ApiError(400, "Invalid listing id");
     const buyerId = maybeObjectId(req.user!.id)!;
@@ -74,15 +81,25 @@ ordersRouter.post(
       status: "pending",
       paymentStatus: "unpaid",
     });
-    if (existing) {
+    if (existing && paymentMethod === "online") {
       await collections.orders().updateOne(
         { _id: existing._id },
-        { $set: { shippingAddress: body.shippingAddress, updatedAt: new Date() } },
+        {
+          $set: {
+            shippingAddress: body.shippingAddress,
+            paymentMethod: "online",
+            updatedAt: new Date(),
+          },
+        },
       );
       res.json({
         success: true,
         message: "Order resumed",
-        data: serialize({ ...existing, shippingAddress: body.shippingAddress } as unknown as Record<string, unknown>),
+        data: serialize({
+          ...existing,
+          shippingAddress: body.shippingAddress,
+          paymentMethod: "online",
+        } as unknown as Record<string, unknown>),
       });
       return;
     }
@@ -98,6 +115,92 @@ ordersRouter.post(
       collections.users().findOne({ _id: listing.sellerId }),
     ]);
     const now = new Date();
+
+    if (paymentMethod === "cod") {
+      // Cash on delivery reserves the listing immediately so it can't be sold twice.
+      const reserved = await collections.listings().updateOne(
+        { _id: listingId, status: "approved", isDeleted: { $ne: true } },
+        { $set: { status: "sold", updatedAt: now } },
+      );
+      if (reserved.modifiedCount === 0) {
+        throw new ApiError(409, "This listing has already been sold");
+      }
+
+      const orderFields = {
+        sellerId: listing.sellerId,
+        listingId,
+        amount: listing.price, // always take the price from the database
+        status: "confirmed" as const,
+        paymentStatus: "unpaid" as const,
+        paymentMethod: "cod" as const,
+        shippingAddress: body.shippingAddress,
+        listingTitle: listing.title,
+        listingImage: listing.images?.[0],
+        buyerName: buyer?.name,
+        sellerName: seller?.businessName ?? seller?.name,
+        updatedAt: now,
+      };
+
+      let orderDoc: OrderDoc;
+      if (existing) {
+        await collections.orders().updateOne({ _id: existing._id }, { $set: orderFields });
+        await collections.payments().updateMany(
+          { orderId: existing._id, status: "pending" },
+          {
+            $set: {
+              status: "failed",
+              gatewayResponse: { provider: "cod", error: "Switched to cash on delivery" },
+            },
+          },
+        );
+        orderDoc = { ...existing, ...orderFields };
+      } else {
+        orderDoc = {
+          _id: new ObjectId(),
+          buyerId,
+          ...orderFields,
+          createdAt: now,
+        };
+        await collections.orders().insertOne(orderDoc);
+      }
+
+      const codPayment: PaymentDoc = {
+        _id: new ObjectId(),
+        orderId: orderDoc._id,
+        transactionId: codTransactionId(orderDoc._id),
+        amount: listing.price,
+        method: "cod",
+        status: "pending",
+        gatewayResponse: { provider: "cod", note: "Cash to be collected on delivery" },
+        createdAt: now,
+      };
+      await collections.payments().insertOne(codPayment);
+
+      await Promise.all([
+        notify(
+          orderDoc.sellerId,
+          "New cash on delivery order received",
+          `You have a new order for "${listing.title}". Ship the item and collect ${listing.price} in cash on delivery.`,
+          "order-placed",
+          `/dashboard/seller/orders/${orderDoc._id}`,
+        ),
+        notify(
+          orderDoc.buyerId,
+          "Order confirmed - pay cash on delivery",
+          `Your cash on delivery order for "${listing.title}" is confirmed. Keep ${listing.price} ready in cash when it arrives.`,
+          "order-confirmed",
+          `/dashboard/user/orders/${orderDoc._id}`,
+        ),
+      ]);
+
+      res.status(existing ? 200 : 201).json({
+        success: true,
+        message: "Order placed with Cash on Delivery",
+        data: serialize(orderDoc as unknown as Record<string, unknown>),
+      });
+      return;
+    }
+
     const doc: OrderDoc = {
       _id: new ObjectId(),
       buyerId,
@@ -106,6 +209,7 @@ ordersRouter.post(
       amount: listing.price, // always take the price from the database
       status: "pending",
       paymentStatus: "unpaid",
+      paymentMethod: "online",
       shippingAddress: body.shippingAddress,
       listingTitle: listing.title,
       listingImage: listing.images?.[0],
@@ -168,6 +272,30 @@ ordersRouter.patch(
       { orderId: id, status: "pending" },
       { $set: { status: "failed" } },
     );
+    // Cancelling a cash on delivery order releases the listing back to the marketplace.
+    if (order.paymentMethod === "cod") {
+      const activeOrder = await collections.orders().findOne({
+        listingId: order.listingId,
+        _id: { $ne: id },
+        $or: [
+          { paymentStatus: "paid" },
+          { paymentMethod: "cod", status: { $nin: ["cancelled", "refunded"] } },
+        ],
+      });
+      if (!activeOrder) {
+        await collections.listings().updateOne(
+          { _id: order.listingId, isDeleted: { $ne: true }, status: "sold" },
+          { $set: { status: "approved", updatedAt: now } },
+        );
+      }
+    }
+    await notify(
+      order.sellerId,
+      "Order cancelled",
+      `The buyer cancelled the order for "${order.listingTitle ?? "your listing"}".`,
+      "order-cancelled",
+      "/dashboard/seller/orders",
+    );
     res.json({ success: true, message: "Order cancelled" });
   }),
 );
@@ -186,28 +314,62 @@ ordersRouter.patch(
     if (order.status !== "shipped") {
       throw new ApiError(400, "Only shipped orders can be marked as delivered");
     }
+    const now = new Date();
     await collections.orders().updateOne(
       { _id: id },
-      { $set: { status: "delivered", updatedAt: new Date() } },
+      { $set: { status: "delivered", updatedAt: now } },
     );
+
+    // Cash on delivery is settled when the order is delivered.
+    const collectCash = order.paymentMethod === "cod" && order.paymentStatus !== "paid";
+    if (collectCash) {
+      await collections.orders().updateOne(
+        { _id: id },
+        { $set: { paymentStatus: "paid", updatedAt: now } },
+      );
+      await collections.payments().updateMany(
+        { orderId: id, method: "cod" },
+        {
+          $set: {
+            status: "paid",
+            gatewayResponse: {
+              provider: "cod",
+              cashCollected: true,
+              collectedAt: now,
+              collectedBy: userId,
+            },
+          },
+        },
+      );
+    }
+
     if (isSeller) {
       await notify(
         order.buyerId,
         "Order delivered",
-        `Your order for "${order.listingTitle ?? "your item"}" has been marked delivered. You can now leave a review.`,
+        collectCash
+          ? `Your order for "${order.listingTitle ?? "your item"}" was delivered and cash payment collected. You can now leave a review.`
+          : `Your order for "${order.listingTitle ?? "your item"}" has been marked delivered. You can now leave a review.`,
         "order-delivered",
         `/dashboard/user/orders/${id}`,
       );
     } else {
       await notify(
         order.sellerId,
-        "Order delivered",
-        `The buyer confirmed delivery for "${order.listingTitle ?? "your item"}".`,
+        collectCash ? "Order delivered - cash collected" : "Order delivered",
+        collectCash
+          ? `The buyer confirmed delivery for "${order.listingTitle ?? "your item"}" and the cash on delivery payment is marked as collected.`
+          : `The buyer confirmed delivery for "${order.listingTitle ?? "your item"}".`,
         "order-delivered",
         `/dashboard/seller/sales`,
       );
     }
-    res.json({ success: true, message: "Order marked as delivered" });
+    res.json({
+      success: true,
+      message: collectCash
+        ? "Order delivered and cash payment recorded"
+        : "Order marked as delivered",
+    });
   }),
 );
 
@@ -239,8 +401,9 @@ sellerOrdersRouter.patch(
     const sellerId = maybeObjectId(req.user!.id)!;
     const order = await collections.orders().findOne({ _id: id, sellerId });
     if (!order) throw new ApiError(404, "Order not found");
-    if (order.paymentStatus !== "paid") {
-      throw new ApiError(400, "Only paid orders can be shipped");
+    const isCod = order.paymentMethod === "cod";
+    if (order.paymentStatus !== "paid" && !isCod) {
+      throw new ApiError(400, "Only paid orders or cash on delivery orders can be shipped");
     }
     if (order.status !== "confirmed") {
       throw new ApiError(400, "Only confirmed orders can be marked as shipped");
